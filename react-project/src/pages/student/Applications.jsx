@@ -24,13 +24,17 @@ export default function StudentApplications() {
 
   const studentApps = applications.filter((a) => a.studentId === user.id);
   const studentDocs = getStudentDocuments(user.id) || [];
-  const approvedDocsCount = studentDocs.filter((d) => d.status === 'approved').length;
+  const expectedFileName = (requirement) => `${requirement.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[^a-z0-9]/g, '')}.pdf`;
+  const getApprovedDocsCount = (helpType) => (
+    studentDocs.filter((d) => d.helpType === helpType && d.status === 'approved').length
+  );
+  const totalApprovedDocsCount = studentDocs.filter((d) => d.status === 'approved').length;
   const anyPending = studentDocs.some((d) => d.status === 'en-revision');
   // derive a general step: 1 = upload, 2 = wait approval, 3 = ready to request
   let currentGeneralStep = 1;
   if (studentDocs.length === 0) currentGeneralStep = 1;
-  else if (approvedDocsCount === 0 && anyPending) currentGeneralStep = 2;
-  else if (approvedDocsCount > 0) currentGeneralStep = 3;
+  else if (totalApprovedDocsCount === 0 && anyPending) currentGeneralStep = 2;
+  else if (totalApprovedDocsCount > 0) currentGeneralStep = 3;
 
   const resetForm = () => {
     setFormData({
@@ -55,7 +59,7 @@ export default function StudentApplications() {
     // Require documents: ensure student has uploaded required documents and they are approved before applying
     const studentDocs = getStudentDocuments(user.id) || [];
     const requiredDocsCount = getRequiredDocsCount(formData.helpType);
-    const approvedCount = studentDocs.filter(d => d.status === 'approved').length;
+    const approvedCount = studentDocs.filter(d => d.helpType === formData.helpType && d.status === 'approved').length;
     if (approvedCount < requiredDocsCount) {
       toast.error(`Debes tener al menos ${requiredDocsCount} documentos aprobados para esta beca. Revisa el estado en Mis documentos.`);
       return;
@@ -252,9 +256,10 @@ export default function StudentApplications() {
                       <p className="font-semibold text-blue-900 mb-2">Requisitos para {selectedHelpType}:</p>
                       <ul className="space-y-1 text-sm text-blue-800">
                         {getRequirements(selectedHelpType).map((req, idx) => (
-                          <li key={idx} className="flex items-center gap-2">
+                          <li key={idx} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
                             <span className="w-1.5 h-1.5 bg-blue-600 rounded-full"></span>
-                            {req}
+                            <span>{req}</span>
+                            <code className="w-fit rounded border border-blue-200 bg-white px-2 py-0.5 text-xs text-blue-700">{expectedFileName(req)}</code>
                           </li>
                         ))}
                       </ul>
@@ -269,7 +274,7 @@ export default function StudentApplications() {
               {/* Requirement warning: prevent submit until approved documents meet required count */}
               {selectedHelpType && (() => {
                 const requiredDocsCount = getRequiredDocsCount(selectedHelpType);
-                const approvedCount = studentDocs.filter(d => d.status === 'approved').length;
+                const approvedCount = studentDocs.filter(d => d.helpType === selectedHelpType && d.status === 'approved').length;
                 if (approvedCount < requiredDocsCount) {
                   return (
                     <div className="bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 p-4 rounded mb-4">
@@ -283,7 +288,7 @@ export default function StudentApplications() {
               })()}
 
               <div className="flex gap-4">
-                <button type="submit" className={`btn-primary flex-1 ${selectedHelpType && getRequiredDocsCount(selectedHelpType) > approvedDocsCount ? 'opacity-60 cursor-not-allowed' : ''}`} disabled={selectedHelpType && getRequiredDocsCount(selectedHelpType) > approvedDocsCount}>
+                <button type="submit" className={`btn-primary flex-1 ${selectedHelpType && getRequiredDocsCount(selectedHelpType) > getApprovedDocsCount(selectedHelpType) ? 'opacity-60 cursor-not-allowed' : ''}`} disabled={selectedHelpType && getRequiredDocsCount(selectedHelpType) > getApprovedDocsCount(selectedHelpType)}>
                   {editingId ? 'Actualizar' : 'Enviar'} solicitud
                 </button>
                 <button

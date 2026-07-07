@@ -10,6 +10,104 @@ export default function StudentPayments() {
   const studentPayments = payments.filter((p) => p.studentId === user.id);
   const totalAmount = studentPayments.reduce((sum, p) => sum + p.amount, 0);
 
+  const openReceipt = (payment) => {
+    const receiptWindow = window.open('', '_blank');
+    if (!receiptWindow) return;
+
+    const receiptNumber = `SB-${payment.id}`;
+    const date = new Date(payment.date).toLocaleDateString();
+    const generatedAt = new Date().toLocaleString();
+
+    receiptWindow.document.write(`
+      <!doctype html>
+      <html>
+        <head>
+          <title>Comprobante ${receiptNumber}</title>
+          <style>
+            body { font-family: Arial, sans-serif; color: #0f172a; margin: 0; background: #f8fafc; }
+            .page { max-width: 720px; margin: 32px auto; background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 32px; }
+            .header { display: flex; justify-content: space-between; gap: 24px; border-bottom: 1px solid #e2e8f0; padding-bottom: 18px; }
+            .brand { font-size: 24px; font-weight: 700; }
+            .muted { color: #64748b; font-size: 13px; }
+            .badge { display: inline-block; padding: 6px 12px; border-radius: 999px; background: #dcfce7; color: #166534; font-weight: 700; font-size: 12px; }
+            .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 24px 0; }
+            .box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; }
+            .label { color: #64748b; font-size: 12px; margin-bottom: 4px; }
+            .value { font-size: 16px; font-weight: 700; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border-bottom: 1px solid #e2e8f0; padding: 12px 8px; text-align: left; }
+            th { color: #475569; font-size: 12px; text-transform: uppercase; }
+            .total { font-size: 26px; font-weight: 800; text-align: right; margin-top: 18px; }
+            .actions { max-width: 720px; margin: 24px auto 0; text-align: right; }
+            button { background: #2563eb; color: white; border: 0; border-radius: 8px; padding: 12px 18px; font-weight: 700; cursor: pointer; }
+            @media print {
+              body { background: white; }
+              .page { margin: 0; max-width: none; border: 0; border-radius: 0; }
+              .actions { display: none; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="actions">
+            <button onclick="window.print()">Guardar como PDF</button>
+          </div>
+          <main class="page">
+            <div class="header">
+              <div>
+                <div class="brand">Sistema de Becas ULEAM</div>
+                <div class="muted">Comprobante de desembolso economico</div>
+              </div>
+              <div style="text-align:right">
+                <div class="badge">${payment.status === 'pagado' ? 'PAGADO' : 'PENDIENTE'}</div>
+                <div class="muted" style="margin-top:8px">No. ${receiptNumber}</div>
+              </div>
+            </div>
+
+            <div class="grid">
+              <div class="box">
+                <div class="label">Estudiante</div>
+                <div class="value">${user.name}</div>
+              </div>
+              <div class="box">
+                <div class="label">Cedula</div>
+                <div class="value">${user.cedula || 'No registrada'}</div>
+              </div>
+              <div class="box">
+                <div class="label">Fecha de pago</div>
+                <div class="value">${date}</div>
+              </div>
+              <div class="box">
+                <div class="label">Fecha de emision</div>
+                <div class="value">${generatedAt}</div>
+              </div>
+            </div>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>Concepto</th>
+                  <th>Estado</th>
+                  <th style="text-align:right">Monto</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>${payment.concept}</td>
+                  <td>${payment.status === 'pagado' ? 'Pagado' : 'Pendiente'}</td>
+                  <td style="text-align:right">$${Number(payment.amount || 0).toFixed(2)}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="total">Total: $${Number(payment.amount || 0).toFixed(2)}</div>
+            <p class="muted" style="margin-top:30px">Este comprobante fue generado automaticamente por el prototipo del Sistema de Becas ULEAM.</p>
+          </main>
+        </body>
+      </html>
+    `);
+    receiptWindow.document.close();
+    receiptWindow.focus();
+  };
+
   return (
     <Layout>
       <div className="max-w-4xl mx-auto">
@@ -83,7 +181,7 @@ export default function StudentPayments() {
                         </span>
                       </td>
                       <td className="py-3 px-4">
-                        <button className="text-blue-600 hover:text-blue-700 font-medium text-sm">
+                        <button onClick={() => openReceipt(payment)} className="text-blue-600 hover:text-blue-700 font-medium text-sm">
                           Descargar comprobante
                         </button>
                       </td>

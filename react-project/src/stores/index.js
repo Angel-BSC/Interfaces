@@ -1,5 +1,24 @@
 import { create } from 'zustand';
 
+const isValidEcuadorianCedula = (value) => {
+  const digits = (value || '').replace(/\D/g, '');
+  if (!/^\d{10}$/.test(digits)) return false;
+
+  const province = Number(digits.slice(0, 2));
+  const thirdDigit = Number(digits[2]);
+  if (province < 1 || province > 24 || thirdDigit > 5) return false;
+
+  const coefficients = [2, 1, 2, 1, 2, 1, 2, 1, 2];
+  const sum = coefficients.reduce((total, coefficient, index) => {
+    let result = Number(digits[index]) * coefficient;
+    if (result >= 10) result -= 9;
+    return total + result;
+  }, 0);
+
+  const verifier = (10 - (sum % 10)) % 10;
+  return verifier === Number(digits[9]);
+};
+
 export const useAuthStore = create((set, get) => ({
   // currently logged-in user
   user: JSON.parse(localStorage.getItem('user')) || null,
@@ -31,6 +50,12 @@ export const useAuthStore = create((set, get) => ({
     const usersList = JSON.parse(localStorage.getItem('users')) || get().users || [];
     if (usersList.find(u => u.username === data.username)) {
       return { error: 'El nombre de usuario ya existe' };
+    }
+    if (!isValidEcuadorianCedula(data.cedula || '')) {
+      return { error: 'La cedula ingresada no es valida' };
+    }
+    if (usersList.find(u => u.cedula && u.cedula === data.cedula)) {
+      return { error: 'Ya existe un usuario registrado con esa cedula' };
     }
     const newUser = {
       id: Date.now(),
