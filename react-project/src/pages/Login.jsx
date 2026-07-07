@@ -99,9 +99,6 @@ export default function Login() {
       <div className="w-full max-w-md">
         <div className="card shadow-xl">
           <div className="text-center mb-8">
-            <div className="brand-logo mx-auto mb-4">
-              <img src="/uleam-logo.svg" alt="Logo ULEAM" />
-            </div>
             <h1 className="text-3xl font-bold text-slate-900">Sistema de Becas ULEAM</h1>
             <p className="text-slate-500 mt-2">Portal de gestion de ayudas economicas</p>
           </div>

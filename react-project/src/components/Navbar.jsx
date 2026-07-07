@@ -19,9 +19,6 @@ export default function Navbar({ toggleSidebar }) {
           <Menu size={24} />
         </button>
         <div className="flex items-center gap-3">
-          <div className="brand-logo">
-            <img src="/uleam-logo.svg" alt="Logo ULEAM" />
-          </div>
           <div>
             <h1 className="font-bold text-lg">Sistema de Becas ULEAM</h1>
             <p className="text-xs text-slate-500">Gestion de ayudas economicas</p>
