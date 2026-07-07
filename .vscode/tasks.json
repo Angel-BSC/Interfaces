@@ -1,0 +1,10 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Initialize React Vite Project",
+			"type": "shell",
+			"command": "cd c:\\Users\\Administrator\\Desktop\\Interfaces; npm create vite@latest sistema-becas -- --template react"
+		}
+	]
+}
