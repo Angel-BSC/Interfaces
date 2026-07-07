@@ -28,6 +28,8 @@ export default function StudentDashboard() {
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, 3);
 
+  const semesterValue = user?.semester || (recentApplications.length > 0 ? recentApplications[0].semester : '—');
+
   return (
     <Layout>
       <div className="max-w-7xl mx-auto">
@@ -44,7 +46,7 @@ export default function StudentDashboard() {
           <StatCard icon={FileText} title="Solicitudes" value={stats.applications} color="blue" />
           <StatCard icon={AlertCircle} title="Aprobadas" value={stats.approved} color="green" />
           <StatCard icon={Wallet} title="Pagos recibidos" value={`$${stats.totalAmount}`} color="purple" />
-          <StatCard icon={BookOpen} title="Semestre" value="4" color="orange" />
+          <StatCard icon={BookOpen} title="Semestre" value={semesterValue} color="orange" />
         </div>
 
         {/* Recent Applications */}

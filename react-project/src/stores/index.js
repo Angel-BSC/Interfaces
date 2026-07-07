@@ -1,34 +1,56 @@
 import { create } from 'zustand';
 
-export const useAuthStore = create((set) => ({
+export const useAuthStore = create((set, get) => ({
+  // currently logged-in user
   user: JSON.parse(localStorage.getItem('user')) || null,
   isAuthenticated: !!localStorage.getItem('user'),
+  // registered users list (persisted). Default demo users provided.
+  users: JSON.parse(localStorage.getItem('users')) || [
+    { id: 1, username: 'estudiante', password: 'beca123', name: 'Juan Pérez', role: 'student', email: 'estudiante@becas.com', cedula: '1234567890' },
+    { id: 2, username: 'admin', password: 'admin123', name: 'Administrador', role: 'admin', email: 'admin@becas.com', cedula: '' },
+  ],
   
   login: (username, password) => {
-    // If a user object for this username is already persisted, prefer it
-    const persisted = JSON.parse(localStorage.getItem('user'));
-    if (persisted && persisted.username === username) {
-      // basic password check (kept for demo purposes)
-      if (password === (username === 'estudiante' ? 'beca123' : 'admin123')) {
-        set({ user: persisted, isAuthenticated: true });
-        return persisted;
-      }
-      return null;
+    // Check registered users list first
+    const usersList = JSON.parse(localStorage.getItem('users')) || get().users || [];
+    const found = usersList.find(u => u.username === username && u.password === password);
+    if (found) {
+      const sanitized = { ...found };
+      delete sanitized.password;
+      localStorage.setItem('user', JSON.stringify(sanitized));
+      set({ user: sanitized, isAuthenticated: true });
+      return sanitized;
     }
 
-    // default demo users (first-time login)
-    const users = {
-      estudiante: { id: 1, username: 'estudiante', name: 'Juan Pérez', role: 'student', email: 'estudiante@becas.com', cedula: '1234567890' },
-      admin: { id: 2, username: 'admin', name: 'Administrador', role: 'admin', email: 'admin@becas.com', cedula: '' },
-    };
-
-    const user = users[username];
-    if (user && password === (username === 'estudiante' ? 'beca123' : 'admin123')) {
-      localStorage.setItem('user', JSON.stringify(user));
-      set({ user, isAuthenticated: true });
-      return user;
-    }
+    // Fallback: not found or wrong password
     return null;
+  },
+
+  // Register a new user and auto-login them
+  register: (data) => {
+    const usersList = JSON.parse(localStorage.getItem('users')) || get().users || [];
+    if (usersList.find(u => u.username === data.username)) {
+      return { error: 'El nombre de usuario ya existe' };
+    }
+    const newUser = {
+      id: Date.now(),
+      username: data.username,
+      password: data.password,
+      name: data.name,
+      role: data.role || 'student',
+      email: data.email || '',
+      cedula: data.cedula || '',
+    };
+    const updatedUsers = [...usersList, newUser];
+    localStorage.setItem('users', JSON.stringify(updatedUsers));
+    set({ users: updatedUsers });
+
+    // Auto-login: store sanitized user (without password) in 'user'
+    const sanitized = { ...newUser };
+    delete sanitized.password;
+    localStorage.setItem('user', JSON.stringify(sanitized));
+    set({ user: sanitized, isAuthenticated: true });
+    return { user: sanitized };
   },
   
   updateUser: (updates) => {
@@ -113,7 +135,8 @@ export const useDocumentStore = create((set, get) => ({
   documents: JSON.parse(localStorage.getItem('documents')) || [],
   
   addDocument: (doc) => {
-    const newDoc = { ...doc, id: Date.now(), uploadedAt: new Date().toISOString(), status: 'en-revision' };
+    // Allow doc to include optional helpType and requirementName
+    const newDoc = { ...doc, id: Date.now(), uploadedAt: new Date().toISOString(), status: 'en-revision', helpType: doc.helpType || null, requirementName: doc.requirementName || null };
     const docs = [...get().documents, newDoc];
     localStorage.setItem('documents', JSON.stringify(docs));
     set({ documents: docs });
@@ -121,6 +144,25 @@ export const useDocumentStore = create((set, get) => ({
   
   updateDocumentStatus: (id, status) => {
     const docs = get().documents.map(d => d.id === id ? { ...d, status } : d);
+    localStorage.setItem('documents', JSON.stringify(docs));
+    set({ documents: docs });
+  },
+
+  // Replace an existing document's file info (keep id, studentId, helpType, requirementName)
+  replaceDocument: (id, newInfo) => {
+    const docs = get().documents.map(d => {
+      if (d.id !== id) return d;
+      const replaced = {
+        ...d,
+        name: newInfo.name || d.name,
+        size: newInfo.size || d.size,
+        type: newInfo.type || d.type,
+        uploadedAt: new Date().toISOString(),
+        status: 'en-revision',
+        url: newInfo.url || d.url || null,
+      };
+      return replaced;
+    });
     localStorage.setItem('documents', JSON.stringify(docs));
     set({ documents: docs });
   },

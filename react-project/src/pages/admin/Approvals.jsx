@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Search, Check, X, Eye } from 'lucide-react';
 import { toast } from 'react-toastify';
 import Layout from '../../components/Layout';
-import { useApplicationStore } from '../../stores';
+import { useApplicationStore, useDocumentStore, useRequisitosStore } from '../../stores';
 
 export default function AdminApprovals() {
   const { applications, updateApplication } = useApplicationStore();
@@ -243,6 +243,12 @@ export default function AdminApprovals() {
                       : 'status-pending'
                   }`}>{selectedApp.status.charAt(0).toUpperCase() + selectedApp.status.slice(1)}</span>
                 </div>
+
+                {/* Documents for this application */}
+                <div className="bg-white p-4 rounded border">
+                  <p className="text-xs text-slate-500 uppercase mb-3">Documentos asociados</p>
+                  <DocumentsList studentId={selectedApp.studentId} helpType={selectedApp.helpType} />
+                </div>
               </div>
               <div className="p-6 border-t sticky bottom-0 bg-white flex gap-3">
                 {selectedApp.status === 'en-revision' && (
@@ -279,5 +285,85 @@ export default function AdminApprovals() {
         )}
       </div>
     </Layout>
+  );
+}
+
+function DocumentsList({ studentId, helpType }) {
+  const { documents, updateDocumentStatus } = useDocumentStore();
+  const { applications, updateApplication } = useApplicationStore();
+  const { getRequirements } = useRequisitosStore();
+
+  const docs = documents.filter(d => d.studentId === studentId && d.helpType === helpType);
+  if (!docs || docs.length === 0) {
+    return <p className="text-sm text-slate-500">No hay documentos asociados a esta solicitud.</p>;
+  }
+
+  const requirements = getRequirements(helpType || '');
+
+  const getStudentName = (id) => {
+    const names = { 1: 'Juan Pérez' };
+    return names[id] || `Estudiante ${id}`;
+  };
+
+  const checkAndApproveApplications = () => {
+    if (!requirements || requirements.length === 0) return;
+    // for this student and helpType, check if all required names have an approved document
+    const approvedNames = docs.filter(d => d.status === 'approved').map(d => d.requirementName).filter(Boolean);
+    const allApproved = requirements.every(r => approvedNames.includes(r));
+    if (allApproved) {
+      const apps = applications.filter(a => a.studentId === studentId && a.helpType === helpType && a.status === 'en-revision');
+      apps.forEach(app => {
+        updateApplication(app.id, { status: 'aprobada' });
+        toast.success(`Solicitud ${app.id} aprobada automáticamente (todos los requisitos aprobados)`);
+      });
+    }
+  };
+
+  const handleApprove = (docId) => {
+    updateDocumentStatus(docId, 'approved');
+    // After updating, re-evaluate applications
+    setTimeout(checkAndApproveApplications, 50);
+  };
+
+  const handleReject = (docId) => {
+    updateDocumentStatus(docId, 'rejected');
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between p-3 border rounded bg-slate-50">
+        <div>
+          <div className="text-xs text-slate-500">Solicitante</div>
+          <div className="font-medium">{getStudentName(studentId)}</div>
+        </div>
+        <div>
+          <div className="text-xs text-slate-500">Tipo de ayuda</div>
+          <div className="font-medium">{helpType}</div>
+        </div>
+        <div>
+          <div className="text-xs text-slate-500">Requisitos</div>
+          <div className="font-medium">{requirements ? requirements.length : 0}</div>
+        </div>
+      </div>
+      {docs.map((d) => (
+        <div key={d.id} className="flex items-center justify-between p-3 border rounded">
+          <div>
+            <div className="font-medium">{d.requirementName || 'Documento'}</div>
+            <div className="text-xs text-slate-500">{d.name} • {d.size}</div>
+            <div className="text-xs text-slate-400">Subido: {new Date(d.uploadedAt || Date.now()).toLocaleString()}</div>
+            <div className="text-xs text-slate-400">Subido por: {getStudentName(d.studentId)} • Tipo: {d.helpType}</div>
+          </div>
+          <div className="flex items-center gap-2">
+            <a href={d.url || '#'} target="_blank" rel="noreferrer" className="text-blue-600 text-sm underline">Ver</a>
+            {d.status !== 'approved' && (
+              <button onClick={() => handleApprove(d.id)} className="p-1 bg-green-50 text-green-600 rounded">Aprobar</button>
+            )}
+            {d.status !== 'rejected' && (
+              <button onClick={() => handleReject(d.id)} className="p-1 bg-red-50 text-red-600 rounded">Rechazar</button>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }

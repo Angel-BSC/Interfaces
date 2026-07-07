@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { DollarSign, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import Layout from '../../components/Layout';
-import { usePaymentStore, useApplicationStore } from '../../stores';
+import { usePaymentStore, useApplicationStore, useAuthStore } from '../../stores';
 
 export default function AdminDisbursements() {
   const { payments, addPayment, getAllPayments } = usePaymentStore();
@@ -16,9 +16,10 @@ export default function AdminDisbursements() {
 
   const allPayments = getAllPayments();
   
+  const { users } = useAuthStore();
   const getStudentName = (studentId) => {
-    const names = { 1: 'Juan Pérez' };
-    return names[studentId] || `Estudiante ${studentId}`;
+    const u = users.find(x => x.id === Number(studentId));
+    return u ? u.name : `Estudiante ${studentId}`;
   };
 
   const getApprovedApplications = () => {

@@ -23,6 +23,14 @@ export default function StudentApplications() {
   });
 
   const studentApps = applications.filter((a) => a.studentId === user.id);
+  const studentDocs = getStudentDocuments(user.id) || [];
+  const approvedDocsCount = studentDocs.filter((d) => d.status === 'approved').length;
+  const anyPending = studentDocs.some((d) => d.status === 'en-revision');
+  // derive a general step: 1 = upload, 2 = wait approval, 3 = ready to request
+  let currentGeneralStep = 1;
+  if (studentDocs.length === 0) currentGeneralStep = 1;
+  else if (approvedDocsCount === 0 && anyPending) currentGeneralStep = 2;
+  else if (approvedDocsCount > 0) currentGeneralStep = 3;
 
   const resetForm = () => {
     setFormData({
@@ -93,7 +101,7 @@ export default function StudentApplications() {
   return (
     <Layout>
       <div className="max-w-6xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center justify-between mb-4">
           <h1 className="section-title">Mis solicitudes</h1>
           <button
             onClick={() => {
@@ -104,6 +112,45 @@ export default function StudentApplications() {
           >
             <Plus size={20} /> Nueva solicitud
           </button>
+        </div>
+
+        {/* General stepper to guide the student */}
+        <div className="mb-6">
+          <div className="flex items-center gap-6 justify-center md:justify-start">
+            {/** Step 1 */}
+            <div className="flex items-center gap-4">
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold ${currentGeneralStep === 1 ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                1
+              </div>
+              <div className="text-sm">
+                <div className={`font-medium ${currentGeneralStep === 1 ? 'text-slate-900' : 'text-slate-600'}`}>Subir documentos</div>
+              </div>
+            </div>
+
+            <div className="w-8 h-px bg-slate-200 hidden md:block" />
+
+            {/** Step 2 */}
+            <div className="flex items-center gap-4">
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold ${currentGeneralStep === 2 ? 'bg-yellow-400 text-white' : currentGeneralStep > 2 ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                2
+              </div>
+              <div className="text-sm">
+                <div className={`font-medium ${currentGeneralStep === 2 ? 'text-slate-900' : 'text-slate-600'}`}>Esperar aprobación</div>
+              </div>
+            </div>
+
+            <div className="w-8 h-px bg-slate-200 hidden md:block" />
+
+            {/** Step 3 */}
+            <div className="flex items-center gap-4">
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold ${currentGeneralStep === 3 ? 'bg-green-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                3
+              </div>
+              <div className="text-sm">
+                <div className={`font-medium ${currentGeneralStep === 3 ? 'text-slate-900' : 'text-slate-600'}`}>Realizar solicitud</div>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Form */}
@@ -219,8 +266,24 @@ export default function StudentApplications() {
                 </div>
               )}
 
+              {/* Requirement warning: prevent submit until approved documents meet required count */}
+              {selectedHelpType && (() => {
+                const requiredDocsCount = getRequiredDocsCount(selectedHelpType);
+                const approvedCount = studentDocs.filter(d => d.status === 'approved').length;
+                if (approvedCount < requiredDocsCount) {
+                  return (
+                    <div className="bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 p-4 rounded mb-4">
+                      <div className="font-semibold">No puedes enviar la solicitud aún</div>
+                      <div className="text-sm">Necesitas {requiredDocsCount} documentos aprobados para "{selectedHelpType}". Actualmente tienes {approvedCount} aprobados.</div>
+                      <div className="text-sm mt-2">Ve a <a href="/student/documents" className="text-blue-600 underline">Mis documentos</a> para subir o revisar el estado.</div>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
+
               <div className="flex gap-4">
-                <button type="submit" className="btn-primary flex-1">
+                <button type="submit" className={`btn-primary flex-1 ${selectedHelpType && getRequiredDocsCount(selectedHelpType) > approvedDocsCount ? 'opacity-60 cursor-not-allowed' : ''}`} disabled={selectedHelpType && getRequiredDocsCount(selectedHelpType) > approvedDocsCount}>
                   {editingId ? 'Actualizar' : 'Enviar'} solicitud
                 </button>
                 <button

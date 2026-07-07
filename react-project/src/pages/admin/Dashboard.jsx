@@ -3,19 +3,21 @@ import { BarChart3, Users, FileText, TrendingUp } from 'lucide-react';
 import Layout from '../../components/Layout';
 import StatCard from '../../components/StatCard';
 import ApplicationCard from '../../components/ApplicationCard';
-import { useApplicationStore } from '../../stores';
+import { useApplicationStore, useDocumentStore } from '../../stores';
 
 export default function AdminDashboard() {
   const applications = useApplicationStore((state) => state.applications);
+  const documents = useDocumentStore((state) => state.documents);
 
   const stats = useMemo(() => {
     const total = applications.length;
     const approved = applications.filter((a) => a.status === 'aprobada').length;
     const pending = applications.filter((a) => a.status === 'en-revision').length;
     const rejected = applications.filter((a) => a.status === 'rechazada').length;
+    const pendingDocs = documents.filter((d) => d.status === 'en-revision').length;
 
-    return { total, approved, pending, rejected };
-  }, [applications]);
+    return { total, approved, pending, rejected, pendingDocs };
+  }, [applications, documents]);
 
   const recentApplications = [...applications]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
@@ -62,7 +64,7 @@ export default function AdminDashboard() {
               </li>
               <li className="flex justify-between items-center">
                 <span className="text-slate-600">Documentos por verificar</span>
-                <span className="font-bold text-orange-600">3</span>
+                <span className="font-bold text-orange-600">{stats.pendingDocs}</span>
               </li>
               <li className="flex justify-between items-center">
                 <span className="text-slate-600">Convocatorias activas</span>
